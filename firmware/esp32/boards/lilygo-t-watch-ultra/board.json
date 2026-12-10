@@ -1,0 +1,6 @@
+{
+  "title": "LilyGo T-Watch Ultra",
+  "summary": "2.06\" AMOLED touch watch with a PDM microphone and speaker. Experimental, untested port.",
+  "docs": "docs/hardware.md",
+  "ready_made": false
+}

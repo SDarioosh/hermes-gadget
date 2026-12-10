@@ -314,6 +314,31 @@ void power_rails_on(const hgp::BoardConfig& b) {
   if (any && b.power_rails_settle_ms) vTaskDelay(pdMS_TO_TICKS(b.power_rails_settle_ms) + 1);
 }
 
+// AXP2101 LDO rails, set before the display starts (the SDK's Axp2101 class is created later).
+void axp_rails_on(i2c_master_bus_handle_t bus, uint8_t mask, const uint16_t* mv) {
+  if (!bus) return;
+  i2c_master_dev_handle_t dev = nullptr;
+  i2c_device_config_t cfg = {};
+  cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+  cfg.device_address = 0x34;
+  cfg.scl_speed_hz = 400000;
+  if (i2c_master_bus_add_device(bus, &cfg, &dev) != ESP_OK) return;
+  auto wr = [dev](uint8_t reg, uint8_t v) { const uint8_t b[2] = {reg, v}; return i2c_master_transmit(dev, b, 2, 50) == ESP_OK; };
+  uint8_t en = 0, reg = 0x90;
+  if (i2c_master_transmit_receive(dev, &reg, 1, &en, 1, 50) != ESP_OK) { i2c_master_bus_rm_device(dev); ESP_LOGE(TAG, "AXP2101 not answering"); return; }
+  for (int i = 0; i < 6; ++i) {
+    if (!(mask & (1 << i)) || !mv[i]) continue;
+    uint8_t r = static_cast<uint8_t>(0x92 + i), v = 0;  // ALDO1..4 = 0x92..0x95, BLDO1/2 = 0x96/0x97
+    i2c_master_transmit_receive(dev, &r, 1, &v, 1, 50);
+    wr(r, static_cast<uint8_t>((v & 0xe0) | ((mv[i] - 500) / 100)));
+    en |= (1 << i);
+  }
+  wr(0x90, en);
+  i2c_master_bus_rm_device(dev);
+  vTaskDelay(pdMS_TO_TICKS(20));
+  ESP_LOGI(TAG, "AXP2101 rails 0x%02x on", en);
+}
+
 // Light sleep disables every GPIO it doesn't know about; these must keep their
 // level so the panel, touch controller, amplifier and buses survive a doze.
 void keep_pins_through_sleep(const hgp::BoardConfig& b) {
@@ -512,6 +537,7 @@ extern "C" void app_main(void) {
 #endif
   // GPIO45/46 belong to VDD_IO_5 on the P4; acquire LDO4 before creating I2C0.
   i2c_master_bus_handle_t i2c_bus = io_rail_ready ? hgp::i2c::bus(board.i2c) : nullptr;
+  if (board.axp_rails) axp_rails_on(i2c_bus, board.axp_rails, board.axp_rail_mv);
   const bool peripherals_ready = io_rail_ready && (!board.cores3 || g_cores3.begin(i2c_bus)) &&
       (!board.sticks3 || g_sticks3.begin(i2c_bus)) &&
       (!board.stopwatch || g_stopwatch.begin(i2c_bus)) &&

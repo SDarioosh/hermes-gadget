@@ -1,0 +1,30 @@
+# LilyGo T-Watch Ultra: ESP32-S3, 16 MB flash, 8 MB quad PSRAM, USB Serial/JTAG console.
+CONFIG_IDF_TARGET="esp32s3"
+# CONFIG_ESPTOOLPY_FLASHSIZE_4MB is not set
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions-16mb.csv"
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+# CONFIG_ESP_CONSOLE_UART_DEFAULT is not set
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_HG_BOARD_TWATCH_ULTRA=y
+CONFIG_LWIP_TCP_WND_DEFAULT=32768
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=32
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# Tailnet (docs/hardware-validation.md#tailnet).
+CONFIG_HG_TAILNET=y
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_LWIP_SO_RCVBUF=y
+# Internal RAM: the relay's always-open TLS buffers in PSRAM.
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+# The relay's TLS handshake (about 3 s of CPU) on core 1, so the screen doesn't freeze.
+CONFIG_ML_TASK_DERP_CORE=1
+# ESP-IDF 6.1's netif callback reads netif->state as an esp_netif. TailTiny's WireGuard netif keeps its
+# own struct there, which crashed on the first status change. This makes IDF keep the esp_netif in
+# client_data instead (LWIP_ESP_NETIF_DATA), so the callback skips netifs that have none.
+CONFIG_ESP_NETIF_BRIDGE_EN=y

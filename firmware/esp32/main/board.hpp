@@ -134,6 +134,7 @@ struct I2sMicConfig {
 struct I2sSpeakerConfig {
   bool enabled = false;
   int bclk = -1, ws = -1, dout = -1;
+  int i2s_port = 0;  // I2S controller; 1 when a PDM mic already owns I2S0
 };
 
 // P4-only speaker controls; the pin tuple remains in I2sSpeakerConfig.
@@ -415,6 +416,10 @@ struct BoardConfig {
   bool cw2017 = false;  // an I2C fuel gauge on the shared bus (the AI Passport)
   bool stc8_battery = false;  // CrowPanel P4 STC8 companion on the shared I2C0 bus
   bool axp_audio_supply = false;
+  // AXP2101 LDO enable bits (reg 0x90: bit0 ALDO1..bit3 ALDO4, bit4 BLDO1, bit5 BLDO2) switched on
+  // at boot, before the display starts, each at the voltage in axp_rail_mv (index = bit).
+  uint8_t axp_rails = 0;
+  uint16_t axp_rail_mv[6] = {};
   bool axp_power_key = false;  // PWR reaches only the AXP2101: read its short press there
   // Light sleep while dozing (hg::System::set_dozing): on battery with the screen
   // off and nothing happening. Needs CONFIG_FREERTOS_USE_TICKLESS_IDLE.

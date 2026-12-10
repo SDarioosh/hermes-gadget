@@ -24,6 +24,8 @@ namespace {
 #define HG_BOARD_NAME "esp32s3-touch-amoled-1.8"
 #elif CONFIG_HG_BOARD_AMOLED_206
 #define HG_BOARD_NAME "esp32s3-touch-amoled-2.06"
+#elif CONFIG_HG_BOARD_TWATCH_ULTRA
+#define HG_BOARD_NAME "lilygo-t-watch-ultra"
 #elif CONFIG_HG_BOARD_AMOLED_216
 #define HG_BOARD_NAME "esp32s3-touch-amoled-2.16"
 #elif CONFIG_HG_BOARD_ESP_MOSAICO
@@ -363,6 +365,67 @@ BoardConfig make() {
   b.buttons = {0, -1, -1, -1};  // BOOT also works as TALK
   b.talk_label = "BOOT";
   b.cancel_label = "Swipe down";
+  return b;
+}
+#elif CONFIG_HG_BOARD_TWATCH_ULTRA
+// LilyGo T-Watch Ultra (2025): 410x502 CO5300 AMOLED (QSPI), CST9217 touch, T3902 PDM
+// microphone, MAX98357A amplifier, AXP2101, XL9555 expander (PCA9535-compatible), PCF85063 RTC.
+// Pins: LilyGoLib variants/lilygo_twatch_ultra/pins_arduino.h. Untested on hardware (v1).
+BoardConfig make() {
+  BoardConfig b{};
+  b.name = kBoardName;
+  b.amoled.enabled = true;
+  b.amoled.width = 410;
+  b.amoled.height = 470;  // 16 rows clear top and bottom of the rounded corners
+  b.amoled.cs = 41;
+  b.amoled.sclk = 40;
+  b.amoled.d0 = 38;
+  b.amoled.d1 = 39;
+  b.amoled.d2 = 42;
+  b.amoled.d3 = 45;
+  b.amoled.rst = 37;
+  b.amoled.gap_x = 22;
+  b.amoled.gap_y = 16;
+  b.amoled.corner_inset = 90;
+  b.amoled.panel = AmoledPanel::Co5300_410;
+  b.i2c = {3, 2, 400000};
+  b.mic.enabled = true;
+  b.mic.pdm = true;
+  b.mic.sck = 17;
+  b.mic.sd = 18;
+  b.speaker.enabled = true;
+  b.speaker.bclk = 9;
+  b.speaker.ws = 10;
+  b.speaker.dout = 11;
+  b.speaker.i2s_port = 1;  // the PDM mic needs I2S0
+  b.touch.enabled = true;
+  b.touch.ppi = 315;
+  b.touch.controller = TouchController::Cst9217;
+  b.touch.addr = 0x1A;
+  b.touch.rst = -1;  // XL9555 P1.0, pulsed by expander_levels.reset
+  b.touch.int_gpio = 12;
+  b.touch.width = 410;
+  b.touch.height = 502;
+  b.touch.offset_y = 16;
+  b.axp2101 = true;
+  b.axp_power_key = true;
+  // ALDO1 SD, ALDO2 display, ALDO4 sensors (1.8 V), BLDO2 speaker.
+  b.axp_rails = 0x01 | 0x02 | 0x08 | 0x20;
+  b.axp_rail_mv[0] = 3300;
+  b.axp_rail_mv[1] = 3300;
+  b.axp_rail_mv[3] = 1800;
+  b.axp_rail_mv[5] = 3300;
+  // XL9555: P0.7 display enable (high), P1.0 touch reset (pulsed).
+  b.expander_levels.enabled = true;
+  b.expander_levels.pca9535 = true;
+  b.expander_levels.addr = 0x20;
+  b.expander_levels.startup_high = 0x0080;
+  b.expander_levels.reset = 0x0100;
+  b.rtc.enabled = true;
+  b.buttons = {0, -1, -1, -1};
+  b.talk_label = "BOOT";
+  b.cancel_label = "Swipe down";
+  b.tailnet = true;  // experimental: join the tailnet from the watch (docs/tailnet.md)
   return b;
 }
 #elif CONFIG_HG_BOARD_AMOLED_206
